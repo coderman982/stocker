@@ -10,16 +10,17 @@ const InputField = ({ name, label, placeholder, type = "text", register, error, 
                 {label}
             </Label>
             <Input
+                {...register(name, validation)}
                 type={type}
                 id={name}
                 placeholder={placeholder}
                 disabled={disabled}
                 value={value}
                 aria-invalid={Boolean(error)}
+                aria-describedby={error ? `${name}-error` : undefined}
                 className={cn('form-input', { 'opacity-50 cursor-not-allowed': disabled })}
-                {...register(name, validation)}
             />
-            {error && <p className="text-xs font-medium text-red-400">{error.message}</p>}
+            {error && <p id={`${name}-error`} className="text-xs font-medium text-red-400">{error.message}</p>}
         </div>
     )
 }

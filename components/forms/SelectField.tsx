@@ -21,7 +21,12 @@ const SelectField = ({ name, label, placeholder, options, control, error, requir
                 }}
                 render={({ field }) => (
                     <Select value={field.value} onValueChange={field.onChange}>
-                        <SelectTrigger className="select-trigger" aria-invalid={Boolean(error)}>
+                        <SelectTrigger
+                            id={name}
+                            className="select-trigger"
+                            aria-invalid={Boolean(error)}
+                            aria-describedby={error ? `${name}-error` : undefined}
+                        >
                             <SelectValue placeholder={placeholder} />
                         </SelectTrigger>
                         <SelectContent className="rounded-xl border-white/[0.08] bg-gray-800 text-white">
@@ -34,7 +39,7 @@ const SelectField = ({ name, label, placeholder, options, control, error, requir
                     </Select>
                 )}
             />
-            {error && <p className="text-xs font-medium text-red-400">{error.message}</p>}
+            {error && <p id={`${name}-error`} className="text-xs font-medium text-red-400">{error.message}</p>}
         </div>
     )
 }

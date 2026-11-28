@@ -39,11 +39,15 @@ const getFlagEmoji = (countryCode: string) => {
 };
 
 const CountrySelect = ({
+    id,
     value,
     onChange,
+    error,
 }: {
+    id: string;
     value: string;
     onChange: (value: string) => void;
+    error?: FieldError;
 }) => {
     const [open, setOpen] = useState(false);
     const countries = useMemo(() => countryList().getData(), []);
@@ -52,9 +56,12 @@ const CountrySelect = ({
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
                 <Button
+                    id={id}
                     variant='outline'
                     role='combobox'
                     aria-expanded={open}
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? `${id}-error` : undefined}
                     className='country-select-trigger'
                 >
                     {value ? (
@@ -131,10 +138,15 @@ export const CountrySelectField = ({
                     required: required ? `Please select ${label.toLowerCase()}` : false,
                 }}
                 render={({ field }) => (
-                    <CountrySelect value={field.value} onChange={field.onChange} />
+                    <CountrySelect
+                        id={name}
+                        value={field.value}
+                        onChange={field.onChange}
+                        error={error}
+                    />
                 )}
             />
-            {error && <p className='text-xs font-medium text-red-400'>{error.message}</p>}
+            {error && <p id={`${name}-error`} className='text-xs font-medium text-red-400'>{error.message}</p>}
         </div>
     );
 };
