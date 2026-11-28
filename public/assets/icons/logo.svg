@@ -1,0 +1,7 @@
+<svg width="150" height="34" viewBox="0 0 150 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="1" y="3" width="28" height="28" rx="8" fill="#C3F25A"/>
+  <path d="M7 23.5L12.5 17L16.1 20.6L23 12.5" stroke="#07100A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="23" cy="12.5" r="2.2" fill="#07100A"/>
+  <text x="38" y="24" fill="#F4FFE2" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="800" letter-spacing="-1">stocker</text>
+  <circle cx="131" cy="22.5" r="2.6" fill="#C3F25A"/>
+</svg>
