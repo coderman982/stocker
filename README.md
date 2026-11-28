@@ -96,6 +96,19 @@ BETTER_AUTH_SECRET=generate_with_openssl_rand_base64_32
 BETTER_AUTH_URL=http://localhost:3000
 ```
 
+Optional (Google sign-in):
+
+```env
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+```
+
+Google OAuth redirect URI for local development:
+
+```text
+http://localhost:3000/api/auth/callback/google
+```
+
 Optional (AI emails / background jobs):
 
 ```env
@@ -134,6 +147,8 @@ npx inngest-cli@latest dev
 | `MONGODB_URI` | ✅ | MongoDB Atlas connection string. |
 | `BETTER_AUTH_SECRET` | ✅ | Random secret for Better Auth. |
 | `BETTER_AUTH_URL` | ✅ | Auth base URL. Must match the deployed URL in production. |
+| `GOOGLE_CLIENT_ID` | Optional | Google OAuth client ID; enables “Continue with Google”. |
+| `GOOGLE_CLIENT_SECRET` | Optional | Google OAuth client secret. |
 | `GEMINI_API_KEY` | Optional | Enables AI-generated email content. |
 | `NODEMAILER_EMAIL` | Optional | Gmail address used to send email. |
 | `NODEMAILER_PASSWORD` | Optional | Gmail **App Password** (not your normal password). |
@@ -182,9 +197,13 @@ After the first deployment:
 2. In Vercel → **Settings → Environment Variables**, set:
    - `NEXT_PUBLIC_BASE_URL=https://your-app.vercel.app`
    - `BETTER_AUTH_URL=https://your-app.vercel.app`
-3. Redeploy (Deployments → ⋯ → Redeploy) so auth cookies and email links use the production URL.
-4. In **MongoDB Atlas → Network Access**, allow `0.0.0.0/0` (serverless functions use dynamic IPs).
-5. Optional — Inngest: add `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY`, then sync your app at:
+3. Optional — Google sign-in: create an OAuth client in Google Cloud Console and add:
+   - `GOOGLE_CLIENT_ID`
+   - `GOOGLE_CLIENT_SECRET`
+   - Authorized redirect URI: `https://your-app.vercel.app/api/auth/callback/google`
+4. Redeploy (Deployments → ⋯ → Redeploy) so auth cookies, OAuth callbacks and email links use the production URL.
+5. In **MongoDB Atlas → Network Access**, allow `0.0.0.0/0` (serverless functions use dynamic IPs).
+6. Optional — Inngest: add `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY`, then sync your app at:
    `https://your-app.vercel.app/api/inngest`.
 
 ### Deployment checklist
@@ -194,6 +213,7 @@ After the first deployment:
 - [ ] `BETTER_AUTH_SECRET` is a long random string
 - [ ] `BETTER_AUTH_URL` + `NEXT_PUBLIC_BASE_URL` point to the production domain
 - [ ] Redeployed after updating URLs
+- [ ] (Optional) Google OAuth keys added and production callback URI whitelisted
 - [ ] (Optional) Inngest keys added and app synced
 - [ ] (Optional) Gmail App Password configured for email
 

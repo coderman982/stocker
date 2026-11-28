@@ -5,6 +5,9 @@ import { connectToDatabase } from "@/database/mongoose";
 
 let authInstance: ReturnType<typeof betterAuth> | null = null;
 
+const googleClientId = process.env.GOOGLE_CLIENT_ID;
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+
 const trustedOrigins = [
   process.env.BETTER_AUTH_URL,
   process.env.NEXT_PUBLIC_BASE_URL,
@@ -35,6 +38,15 @@ export const getAuth = async () => {
       maxPasswordLength: 128,
       autoSignIn: true,
     },
+    socialProviders:
+      googleClientId && googleClientSecret
+        ? {
+            google: {
+              clientId: googleClientId,
+              clientSecret: googleClientSecret,
+            },
+          }
+        : undefined,
     plugins: [nextCookies()],
   });
 

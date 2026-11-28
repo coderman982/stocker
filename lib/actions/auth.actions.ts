@@ -23,6 +23,11 @@ export const continueAsGuest = async () => {
   return { success: true as const };
 };
 
+export const clearGuestSession = async () => {
+  await clearGuestCookie();
+  return { success: true as const };
+};
+
 export const signUpWithEmail = async ({
   email,
   password,

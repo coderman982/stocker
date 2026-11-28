@@ -4,43 +4,72 @@ import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import InputField from '@/components/forms/InputField';
 import FooterLink from '@/components/forms/FooterLink';
-import { continueAsGuest, signInWithEmail } from '@/lib/actions/auth.actions';
+import {
+  clearGuestSession,
+  continueAsGuest,
+  signInWithEmail,
+} from '@/lib/actions/auth.actions';
+import { authClient } from '@/lib/better-auth/client';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Eye } from 'lucide-react';
 
 const SignIn = () => {
-    const router = useRouter();
-    const {
-        register,
-        handleSubmit,
-        formState: { errors, isSubmitting },
-    } = useForm<SignInFormData>({
-        defaultValues: {
-            email: '',
-            password: '',
-        },
-        mode: 'onBlur',
-    });
+  const router = useRouter();
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<SignInFormData>({
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+    mode: 'onBlur',
+  });
 
-    const onSubmit = async (data: SignInFormData) => {
-        try {
-            const result = await signInWithEmail(data);
-            if (result.success) {
-                router.push('/');
-                router.refresh();
-            } else {
-                toast.error('Sign in failed', {
-                    description: result.error ?? 'Invalid email or password.',
-                });
-            }
-        } catch (e) {
-            console.error(e);
-            toast.error('Sign in failed', {
-                description: e instanceof Error ? e.message : 'Failed to sign in.',
-            });
-        }
-    };
+  const onSubmit = async (data: SignInFormData) => {
+    try {
+      const result = await signInWithEmail(data);
+      if (result.success) {
+        router.push('/');
+        router.refresh();
+      } else {
+        toast.error('Sign in failed', {
+          description: result.error ?? 'Invalid email or password.',
+        });
+      }
+    } catch (e) {
+      console.error(e);
+      toast.error('Sign in failed', {
+        description: e instanceof Error ? e.message : 'Failed to sign in.',
+      });
+    }
+  };
+
+  const handleGoogle = async () => {
+    try {
+      await clearGuestSession();
+
+      const result = await authClient.signIn.social({
+        provider: 'google',
+        callbackURL: '/',
+        newUserCallbackURL: '/',
+        errorCallbackURL: '/sign-in',
+      });
+
+      if (result.error) {
+        toast.error('Google sign in failed', {
+          description: result.error.message ?? 'Please try again.',
+        });
+      }
+    } catch (e) {
+      console.error(e);
+      toast.error('Google sign in failed', {
+        description: e instanceof Error ? e.message : 'Please try again.',
+      });
+    }
+  };
 
   const handleGuest = async () => {
     const result = await continueAsGuest();
@@ -56,77 +85,111 @@ const SignIn = () => {
   return (
     <>
       <div className="mb-8">
-                <h1 className="form-title">Welcome back</h1>
-                <p className="mt-2 text-sm text-gray-500">
-                    Sign in to pick up where you left off and track your
-                    watchlist in real time.
-                </p>
-            </div>
+        <h1 className="form-title">Welcome back</h1>
+        <p className="mt-2 text-sm text-gray-500">
+          Sign in to pick up where you left off and track your watchlist in real
+          time.
+        </p>
+      </div>
 
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-                <InputField
-                    name="email"
-                    label="Email"
-                    placeholder="you@example.com"
-                    register={register}
-                    error={errors.email}
-                    validation={{
-                        required: 'Email is required',
-                        pattern: {
-                            value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                            message: 'Enter a valid email address',
-                        },
-                    }}
-                />
+      <button
+        type="button"
+        onClick={handleGoogle}
+        className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-white/[0.1] bg-white/[0.04] text-sm font-medium text-gray-100 transition-colors hover:border-white/[0.18] hover:bg-white/[0.07]"
+      >
+        <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+          <path
+            fill="#4285F4"
+            d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"
+          />
+          <path
+            fill="#34A853"
+            d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"
+          />
+          <path
+            fill="#FBBC05"
+            d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.18a11 11 0 0 0 0 9.88l3.66-2.84z"
+          />
+          <path
+            fill="#EA4335"
+            d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"
+          />
+        </svg>
+        Continue with Google
+      </button>
 
-                <InputField
-                    name="password"
-                    label="Password"
-                    placeholder="Enter your password"
-                    type="password"
-                    register={register}
-                    error={errors.password}
-                    validation={{ required: 'Password is required', minLength: 8 }}
-                />
+      <div className="my-5 flex items-center gap-3">
+        <div className="h-px flex-1 bg-white/[0.06]" />
+        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gray-600">
+          or use email
+        </span>
+        <div className="h-px flex-1 bg-white/[0.06]" />
+      </div>
 
-                <Button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="yellow-btn mt-2 w-full"
-                >
-                    {isSubmitting ? 'Signing in...' : 'Sign in'}
-                    {!isSubmitting && <ArrowRight className="h-4 w-4" />}
-                </Button>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        <InputField
+          name="email"
+          label="Email"
+          placeholder="you@example.com"
+          register={register}
+          error={errors.email}
+          validation={{
+            required: 'Email is required',
+            pattern: {
+              value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+              message: 'Enter a valid email address',
+            },
+          }}
+        />
 
-                <FooterLink
-                    text="Don't have an account?"
-                    linkText="Create an account"
-                    href="/sign-up"
-                />
+        <InputField
+          name="password"
+          label="Password"
+          placeholder="Enter your password"
+          type="password"
+          register={register}
+          error={errors.password}
+          validation={{ required: 'Password is required', minLength: 8 }}
+        />
 
-                <div className="flex items-center gap-3 pt-1">
-                    <div className="h-px flex-1 bg-white/[0.06]" />
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gray-600">
-                        or
-                    </span>
-                    <div className="h-px flex-1 bg-white/[0.06]" />
-                </div>
+        <Button
+          type="submit"
+          disabled={isSubmitting}
+          className="yellow-btn mt-2 w-full"
+        >
+          {isSubmitting ? 'Signing in...' : 'Sign in'}
+          {!isSubmitting && <ArrowRight className="h-4 w-4" />}
+        </Button>
 
-                <button
-                    type="button"
-                    onClick={handleGuest}
-                    className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.02] text-sm font-medium text-gray-300 transition-colors hover:border-white/[0.16] hover:bg-white/[0.05] hover:text-white"
-                >
-                    <Eye className="h-4 w-4" />
-                    Continue as guest
-                </button>
+        <FooterLink
+          text="Don't have an account?"
+          linkText="Create an account"
+          href="/sign-up"
+        />
 
-                <p className="text-center text-[11px] text-gray-600">
-                    Browse markets freely. Sign in to save a watchlist.
-                </p>
-            </form>
-        </>
-    );
+        <div className="flex items-center gap-3 pt-1">
+          <div className="h-px flex-1 bg-white/[0.06]" />
+          <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gray-600">
+            or
+          </span>
+          <div className="h-px flex-1 bg-white/[0.06]" />
+        </div>
+
+        <button
+          type="button"
+          onClick={handleGuest}
+          className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.02] text-sm font-medium text-gray-300 transition-colors hover:border-white/[0.16] hover:bg-white/[0.05] hover:text-white"
+        >
+          <Eye className="h-4 w-4" />
+          Continue as guest
+        </button>
+
+        <p className="text-center text-[11px] text-gray-600">
+          Browse markets freely. Sign in to save a watchlist.
+        </p>
+      </form>
+    </>
+  );
 };
 
 export default SignIn;
