@@ -5,20 +5,17 @@ import { connectToDatabase } from "@/database/mongoose";
 
 let authInstance: ReturnType<typeof betterAuth> | null = null;
 
-const googleClientId = process.env.GOOGLE_CLIENT_ID;
-const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
-
-const trustedOrigins = [
-  process.env.BETTER_AUTH_URL,
-  process.env.NEXT_PUBLIC_BASE_URL,
-  process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
-  process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : undefined,
-].filter((origin): origin is string => Boolean(origin));
-
 export const getAuth = async () => {
   if (authInstance) return authInstance;
+
+  const trustedOrigins = [
+    process.env.BETTER_AUTH_URL,
+    process.env.NEXT_PUBLIC_BASE_URL,
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : undefined,
+  ].filter((origin): origin is string => Boolean(origin));
 
   const mongoose = await connectToDatabase();
   const db = mongoose.connection.db;
@@ -38,15 +35,6 @@ export const getAuth = async () => {
       maxPasswordLength: 128,
       autoSignIn: true,
     },
-    socialProviders:
-      googleClientId && googleClientSecret
-        ? {
-            google: {
-              clientId: googleClientId,
-              clientSecret: googleClientSecret,
-            },
-          }
-        : undefined,
     plugins: [nextCookies()],
   });
 
