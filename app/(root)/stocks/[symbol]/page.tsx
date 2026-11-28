@@ -1,5 +1,14 @@
 import Link from "next/link";
-import { ArrowDownRight, ArrowLeft, ArrowUpRight, Globe, Star } from "lucide-react";
+import {
+  ArrowDownRight,
+  ArrowLeft,
+  ArrowUpRight,
+  Building2,
+  CalendarDays,
+  Globe,
+  Star,
+  Users,
+} from "lucide-react";
 import TradingViewWidget from "@/components/TradingViewWidget";
 import WatchlistButton from "@/components/WatchlistButton";
 import {
@@ -9,7 +18,7 @@ import {
   COMPANY_PROFILE_WIDGET_CONFIG,
   TECHNICAL_ANALYSIS_WIDGET_CONFIG,
 } from "@/lib/constants";
-import { getStockSnapshot } from "@/lib/finnhub";
+import { getStockSnapshot, resolveStockSymbol } from "@/lib/finnhub";
 import { isSymbolInWatchlist } from "@/lib/actions/watchlist.actions";
 import { getSessionUser } from "@/lib/session";
 import {
@@ -21,14 +30,20 @@ import {
 
 export default async function StockDetails({ params }: StockDetailsPageProps) {
   const { symbol } = await params;
-  const upper = symbol.toUpperCase();
 
-  const [snapshot, inWatchlist, user] = await Promise.all([
-    getStockSnapshot(upper),
-    isSymbolInWatchlist(upper),
+  const [resolved, user] = await Promise.all([
+    resolveStockSymbol(symbol),
     getSessionUser(),
   ]);
 
+  const upper = resolved.symbol.toUpperCase();
+  const [snapshot, inWatchlist] = await Promise.all([
+    getStockSnapshot(upper, resolved.name),
+    isSymbolInWatchlist(upper, user?.id),
+  ]);
+
+  const displayName =
+    snapshot.name !== upper ? snapshot.name : resolved.name || upper;
   const scriptUrl = "https://s3.tradingview.com/external-embedding/embed-widget-";
   const isUp = (snapshot.changePercent ?? 0) >= 0;
 
@@ -67,11 +82,35 @@ export default async function StockDetails({ params }: StockDetailsPageProps) {
         ? `${snapshot.dividendYield.toFixed(2)}%`
         : "—",
     },
-    {
-      label: "Currency",
-      value: snapshot.currency ?? "USD",
-    },
+    { label: "Currency", value: snapshot.currency ?? "USD" },
   ];
+
+  const companyInfo = [
+    { label: "Company", value: displayName },
+    { label: "Symbol", value: upper },
+    { label: "Exchange", value: snapshot.exchange || "—" },
+    { label: "Industry", value: snapshot.industry || "—" },
+    { label: "Country", value: snapshot.country || "—" },
+    {
+      label: "IPO date",
+      value: snapshot.ipoDate
+        ? `${snapshot.ipoDate}${snapshot.ipoStatus ? ` · ${snapshot.ipoStatus}` : ""}`
+        : "—",
+    },
+    {
+      label: "IPO price",
+      value: snapshot.ipoPrice || "—",
+    },
+    {
+      label: "Employees",
+      value: snapshot.employees
+        ? new Intl.NumberFormat("en-US").format(snapshot.employees)
+        : "—",
+    },
+    { label: "Phone", value: snapshot.phone || "—" },
+  ];
+
+  const hasTicker = /^[A-Z0-9][A-Z0-9.\-:^]{0,14}$/.test(upper);
 
   return (
     <div className="space-y-6">
@@ -97,7 +136,7 @@ export default async function StockDetails({ params }: StockDetailsPageProps) {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={snapshot.logo}
-                  alt={`${snapshot.name} logo`}
+                  alt={`${displayName} logo`}
                   className="h-full w-full object-contain p-1.5"
                 />
               ) : (
@@ -110,7 +149,7 @@ export default async function StockDetails({ params }: StockDetailsPageProps) {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="font-display text-2xl font-bold tracking-tight text-white">
-                  {snapshot.name}
+                  {displayName}
                 </h1>
                 <span className="rounded-md bg-white/[0.05] px-2 py-0.5 font-mono text-xs font-semibold text-yellow-500">
                   {upper}
@@ -187,7 +226,7 @@ export default async function StockDetails({ params }: StockDetailsPageProps) {
             {user ? (
               <WatchlistButton
                 symbol={upper}
-                company={snapshot.name}
+                company={displayName}
                 isInWatchlist={inWatchlist}
                 showTrashIcon
               />
@@ -220,62 +259,135 @@ export default async function StockDetails({ params }: StockDetailsPageProps) {
         </div>
       </section>
 
-      <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <TradingViewWidget
-          title={`${upper} price chart`}
-          subtitle="Candlestick · daily interval"
-          scriptUrl={`${scriptUrl}advanced-chart.js`}
-          config={CANDLE_CHART_WIDGET_CONFIG(upper)}
-          innerClassName="custom-chart"
-          className="xl:col-span-8"
-          height={560}
-        />
+      <section className="animate-fade-up-delay-1 card p-5 md:p-6">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-yellow-500/10 text-yellow-500">
+            <Building2 className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="font-display text-lg font-semibold text-white">
+              Company information
+            </h2>
+            <p className="mt-1 text-xs text-gray-500">
+              Profile, listing and IPO details for {displayName}
+            </p>
+          </div>
+        </div>
 
-        <TradingViewWidget
-          title="Technical analysis"
-          subtitle="Moving averages and oscillators"
-          scriptUrl={`${scriptUrl}technical-analysis.js`}
-          config={TECHNICAL_ANALYSIS_WIDGET_CONFIG(upper)}
-          className="xl:col-span-4"
-          height={420}
-          badge="1 hour"
-        />
+        <div className="mt-5 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+          {companyInfo.map((item) => (
+            <div
+              key={item.label}
+              className="border-b border-white/[0.05] pb-3"
+            >
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-600">
+                {item.label}
+              </p>
+              <p className="mt-1 truncate text-sm font-medium text-gray-200">
+                {item.value}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        {snapshot.description && (
+          <p className="mt-5 text-sm leading-relaxed text-gray-400">
+            {snapshot.description}
+          </p>
+        )}
+
+        <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-xs text-gray-500">
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarDays className="h-3.5 w-3.5" />
+            IPO {snapshot.ipoDate || "not available"}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Users className="h-3.5 w-3.5" />
+            {snapshot.employees
+              ? `${new Intl.NumberFormat("en-US").format(snapshot.employees)} employees`
+              : "Employees not available"}
+          </span>
+        </div>
+
+        {!snapshot.hasLiveData && (
+          <p className="mt-4 rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3 text-xs text-gray-500">
+            A live quote is not available for this market or listing. Company
+            information and charts are shown whenever the data provider has
+            them.
+          </p>
+        )}
       </section>
 
-      <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <TradingViewWidget
-          title="Company profile"
-          subtitle="Overview, key people and sector"
-          scriptUrl={`${scriptUrl}company-profile.js`}
-          config={COMPANY_PROFILE_WIDGET_CONFIG(upper)}
-          className="xl:col-span-4"
-          height={440}
-          badge="Profile"
-        />
+      {!hasTicker ? (
+        <section className="card p-5 md:p-6">
+          <h2 className="font-display text-lg font-semibold text-white">
+            Charts are not available yet
+          </h2>
+          <p className="mt-2 text-sm text-gray-500">
+            This IPO does not have a trading ticker yet. Once it starts trading,
+            search for its ticker to see live charts.
+          </p>
+        </section>
+      ) : (
+        <>
+          <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+            <TradingViewWidget
+              title={`${upper} price chart`}
+              subtitle="Candlestick · daily interval"
+              scriptUrl={`${scriptUrl}advanced-chart.js`}
+              config={CANDLE_CHART_WIDGET_CONFIG(upper)}
+              innerClassName="custom-chart"
+              className="xl:col-span-8"
+              height={560}
+            />
 
-        <TradingViewWidget
-          title="Financials"
-          subtitle="Income statement, balance sheet and cash flow"
-          scriptUrl={`${scriptUrl}financials.js`}
-          config={COMPANY_FINANCIALS_WIDGET_CONFIG(upper)}
-          className="xl:col-span-8"
-          height={440}
-          badge="Reported"
-        />
-      </section>
+            <TradingViewWidget
+              title="Technical analysis"
+              subtitle="Moving averages and oscillators"
+              scriptUrl={`${scriptUrl}technical-analysis.js`}
+              config={TECHNICAL_ANALYSIS_WIDGET_CONFIG(upper)}
+              className="xl:col-span-4"
+              height={420}
+              badge="1 hour"
+            />
+          </section>
 
-      <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <TradingViewWidget
-          title="Baseline performance"
-          subtitle="Price vs. baseline"
-          scriptUrl={`${scriptUrl}advanced-chart.js`}
-          config={BASELINE_WIDGET_CONFIG(upper)}
-          innerClassName="custom-chart"
-          className="xl:col-span-12"
-          height={420}
-          badge="1D"
-        />
-      </section>
+          <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+            <TradingViewWidget
+              title="Company profile"
+              subtitle="Overview, key people and sector"
+              scriptUrl={`${scriptUrl}company-profile.js`}
+              config={COMPANY_PROFILE_WIDGET_CONFIG(upper)}
+              className="xl:col-span-4"
+              height={440}
+              badge="Profile"
+            />
+
+            <TradingViewWidget
+              title="Financials"
+              subtitle="Income statement, balance sheet and cash flow"
+              scriptUrl={`${scriptUrl}financials.js`}
+              config={COMPANY_FINANCIALS_WIDGET_CONFIG(upper)}
+              className="xl:col-span-8"
+              height={440}
+              badge="Reported"
+            />
+          </section>
+
+          <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+            <TradingViewWidget
+              title="Baseline performance"
+              subtitle="Price vs. baseline"
+              scriptUrl={`${scriptUrl}advanced-chart.js`}
+              config={BASELINE_WIDGET_CONFIG(upper)}
+              innerClassName="custom-chart"
+              className="xl:col-span-12"
+              height={420}
+              badge="1D"
+            />
+          </section>
+        </>
+      )}
     </div>
   );
 }

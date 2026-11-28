@@ -6,14 +6,17 @@ import { Watchlist } from '@/database/models/watchlist.model';
 import { getStockSnapshot } from '@/lib/finnhub';
 import { getSessionUser } from '@/lib/session';
 
-export async function isSymbolInWatchlist(symbol: string): Promise<boolean> {
-  const user = await getSessionUser();
-  if (!user) return false;
+export async function isSymbolInWatchlist(
+  symbol: string,
+  userId?: string
+): Promise<boolean> {
+  const resolvedUserId = userId ?? (await getSessionUser())?.id;
+  if (!resolvedUserId) return false;
 
   try {
     await connectToDatabase();
     const item = await Watchlist.findOne({
-      userId: user.id,
+      userId: resolvedUserId,
       symbol: symbol.toUpperCase(),
     }).lean();
     return Boolean(item);
@@ -80,7 +83,7 @@ export async function getWatchlistWithData(): Promise<WatchlistRow[]> {
 
     const rows = await Promise.all(
       items.map(async (item) => {
-        const snapshot = await getStockSnapshot(item.symbol);
+        const snapshot = await getStockSnapshot(item.symbol, item.company);
         return {
           symbol: item.symbol,
           company: snapshot.name !== item.symbol ? snapshot.name : item.company,

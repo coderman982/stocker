@@ -1,26 +1,29 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   CommandDialog,
   CommandEmpty,
   CommandInput,
+  CommandItem,
   CommandList,
 } from "@/components/ui/command";
 import { ArrowUpRight, Loader2, Search, SearchX, TrendingUp } from "lucide-react";
-import Link from "next/link";
 import { searchStocks } from "@/lib/actions/finnhub.actions";
 import { useDebounce } from "@/hooks/useDebounce";
 
 export default function SearchCommand({
   renderAs = "button",
   label = "Add stock",
-  initialStocks,
+  initialStocks = [],
 }: SearchCommandProps) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(false);
   const [stocks, setStocks] = useState<StockWithWatchlistStatus[]>(initialStocks);
+  const requestIdRef = useRef(0);
 
   const isSearchMode = !!searchTerm.trim();
   const displayStocks = isSearchMode ? stocks : stocks?.slice(0, 8);
@@ -43,14 +46,15 @@ export default function SearchCommand({
       return;
     }
 
+    const requestId = ++requestIdRef.current;
     setLoading(true);
     try {
       const results = await searchStocks(searchTerm.trim());
-      setStocks(results);
+      if (requestId === requestIdRef.current) setStocks(results);
     } catch {
-      setStocks([]);
+      if (requestId === requestIdRef.current) setStocks([]);
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) setLoading(false);
     }
   };
 
@@ -61,10 +65,23 @@ export default function SearchCommand({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchTerm]);
 
-  const handleSelectStock = () => {
+  const handleSelectStock = (stock: StockWithWatchlistStatus) => {
+    requestIdRef.current += 1;
     setOpen(false);
     setSearchTerm("");
     setStocks(initialStocks);
+    setLoading(false);
+    router.push(`/stocks/${encodeURIComponent(stock.symbol)}`);
+  };
+
+  const handleOpenChange = (value: boolean) => {
+    setOpen(value);
+    if (!value) {
+      requestIdRef.current += 1;
+      setSearchTerm("");
+      setStocks(initialStocks);
+      setLoading(false);
+    }
   };
 
   return (
@@ -89,16 +106,16 @@ export default function SearchCommand({
 
       <CommandDialog
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={handleOpenChange}
         className="search-dialog"
         title="Search stocks"
-        description="Search for a company or ticker symbol"
+        description="Search any company, ticker or IPO"
       >
         <div className="search-field">
           <CommandInput
             value={searchTerm}
             onValueChange={setSearchTerm}
-            placeholder="Search stocks, ETFs, companies..."
+            placeholder="Search companies, tickers or IPOs..."
             className="search-input"
           />
           {loading && <Loader2 className="search-loader" />}
@@ -116,7 +133,7 @@ export default function SearchCommand({
             <div className="search-list-indicator">
               <SearchX className="mx-auto mb-2 h-6 w-6 text-gray-600" />
               {isSearchMode
-                ? `No matches for "${searchTerm}"`
+                ? `No matches for "${searchTerm}". Try a ticker, company name or IPO.`
                 : "No stocks available right now"}
             </div>
           ) : (
@@ -127,35 +144,39 @@ export default function SearchCommand({
                   {displayStocks?.length || 0}
                 </span>
               </div>
-              <ul>
+              <div>
                 {displayStocks?.map((stock) => (
-                  <li key={stock.symbol} className="search-item">
-                    <Link
-                      href={`/stocks/${stock.symbol}`}
-                      onClick={handleSelectStock}
-                      className="search-item-link group"
-                    >
+                  <CommandItem
+                    key={stock.symbol}
+                    value={`${stock.symbol} ${stock.name}`}
+                    onSelect={() => handleSelectStock(stock)}
+                    className="search-item"
+                  >
+                    <div className="search-item-link group">
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.05] text-[11px] font-bold text-yellow-500">
                         {stock.symbol.slice(0, 2)}
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="search-item-name truncate">{stock.name}</div>
                         <div className="truncate text-xs text-gray-500">
-                          {stock.symbol} · {stock.exchange} · {stock.type}
+                          {stock.symbol}
+                          {stock.exchange ? ` · ${stock.exchange}` : ""} ·{" "}
+                          {stock.ipoDate ? `IPO ${stock.ipoDate}` : stock.type}
+                          {stock.ipoStatus ? ` · ${stock.ipoStatus}` : ""}
                         </div>
                       </div>
                       <TrendingUp className="h-4 w-4 text-gray-600 transition-colors group-hover:text-yellow-500" />
                       <ArrowUpRight className="h-4 w-4 text-gray-700 transition-colors group-hover:text-gray-300" />
-                    </Link>
-                  </li>
+                    </div>
+                  </CommandItem>
                 ))}
-              </ul>
+              </div>
             </div>
           )}
         </CommandList>
 
         <div className="flex items-center justify-between border-t border-white/[0.06] px-5 py-2.5 text-[11px] text-gray-600">
-          <span>Search powered by Finnhub</span>
+          <span>Search stocks, ETFs and IPOs · Powered by Finnhub</span>
           <span className="hidden items-center gap-2 sm:flex">
             <span className="search-kbd">↑</span>
             <span className="search-kbd">↓</span>

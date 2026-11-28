@@ -2,10 +2,10 @@ import Logo from "@/components/Logo";
 import NavItems from "@/components/NavItems";
 import UserDropdown from "@/components/UserDropdown";
 import SearchCommand from "@/components/SearchCommand";
-import { searchStocks } from "@/lib/actions/finnhub.actions";
+import { POPULAR_STOCK_SUGGESTIONS } from "@/lib/constants";
 
 const Header = async ({ user }: { user: User }) => {
-  const initialStocks = await searchStocks();
+  const initialStocks = POPULAR_STOCK_SUGGESTIONS;
 
   return (
     <header className="header">

@@ -1,8 +1,20 @@
 'use server';
 
 import { getDateRange, validateArticle, formatArticle } from '@/lib/utils';
-import { COUNTRY_STOCK_GROUPS, POPULAR_STOCK_SYMBOLS } from '@/lib/constants';
-import { getProfile } from '@/lib/finnhub';
+import {
+    COUNTRY_STOCK_GROUPS,
+    POPULAR_STOCK_SUGGESTIONS,
+    STOCK_METADATA,
+} from '@/lib/constants';
+import {
+    getBrowseStockInfo,
+    getIpoCalendar,
+    hasFinnhubKey,
+    searchSymbols,
+    type SymbolSearchResult,
+    type FinnhubIpoEvent,
+    type BrowseStockInfo,
+} from '@/lib/finnhub';
 import { getSessionUser } from '@/lib/session';
 import { getWatchlistSymbolsByUser } from '@/lib/watchlist.server';
 import { cache } from 'react';
@@ -10,18 +22,56 @@ import { cache } from 'react';
 const FINNHUB_BASE_URL =
   process.env.FINNHUB_BASE_URL ?? 'https://finnhub.io/api/v1';
 
-type FinnhubProfileSummary = {
-  name?: string;
-  ticker?: string;
-  exchange?: string;
-};
-
-type FinnhubSearchResultInternal = FinnhubSearchResult & {
-  __exchange?: string;
-};
-
 function getFinnhubToken() {
   return process.env.FINNHUB_API_KEY ?? process.env.NEXT_PUBLIC_FINNHUB_API_KEY ?? '';
+}
+
+function normalizeStockText(value?: string) {
+  return value?.toLowerCase().replace(/[^a-z0-9]/g, '') ?? '';
+}
+
+function slugifyStockName(name?: string) {
+  return (
+    name
+      ?.toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 40) || 'IPO'
+  );
+}
+
+function mapSearchResult(
+  result: SymbolSearchResult
+): StockWithWatchlistStatus | null {
+  const symbol = (result.symbol || result.displaySymbol || '').toUpperCase().trim();
+  if (!symbol) return null;
+
+  return {
+    symbol,
+    name: result.description || symbol,
+    exchange: STOCK_METADATA[symbol]?.exchange ?? '',
+    type: result.type || 'Stock',
+    isInWatchlist: false,
+  };
+}
+
+function mapIpoEvent(event: FinnhubIpoEvent): StockWithWatchlistStatus | null {
+  const name = event.name?.trim();
+  if (!name) return null;
+
+  const symbol = (event.symbol || `IPO-${slugifyStockName(name)}`).toUpperCase();
+
+  return {
+    symbol,
+    name,
+    exchange: event.exchange || '',
+    type: event.status ? `IPO · ${event.status}` : 'IPO',
+    description: event.price ? `Expected price ${event.price}` : undefined,
+    ipoDate: event.date,
+    ipoStatus: event.status,
+    ipoPrice: event.price ?? undefined,
+    isInWatchlist: false,
+  };
 }
 
 async function fetchJSON<T>(url: string, revalidateSeconds?: number): Promise<T> {
@@ -29,7 +79,7 @@ async function fetchJSON<T>(url: string, revalidateSeconds?: number): Promise<T>
     ? { cache: 'force-cache', next: { revalidate: revalidateSeconds } }
     : { cache: 'no-store' };
 
-  const res = await fetch(url, options);
+  const res = await fetch(url, { ...options, signal: AbortSignal.timeout(8_000) });
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     throw new Error(`Fetch failed ${res.status}: ${text}`);
@@ -113,82 +163,60 @@ export async function getNews(symbols?: string[]): Promise<MarketNewsArticle[]> 
   }
 }
 
-export const searchStocks = cache(async (query?: string): Promise<StockWithWatchlistStatus[]> => {
-  try {
-    const token = getFinnhubToken();
-    if (!token) {
-      console.error('Error in stock search:', new Error('FINNHUB API key is not configured'));
-      return [];
-    }
-
+export const searchStocks = cache(
+  async (query?: string): Promise<StockWithWatchlistStatus[]> => {
     const trimmed = typeof query === 'string' ? query.trim() : '';
 
-    let results: FinnhubSearchResultInternal[] = [];
+    if (!trimmed) return POPULAR_STOCK_SUGGESTIONS;
 
-    if (!trimmed) {
-      // Fetch top 10 popular symbols' profiles
-      const top = POPULAR_STOCK_SYMBOLS.slice(0, 10);
-      const profiles = await Promise.all(
-        top.map(async (sym) => {
-          try {
-            const url = `${FINNHUB_BASE_URL}/stock/profile2?symbol=${encodeURIComponent(sym)}&token=${token}`;
-            // Revalidate every hour
-            const profile = await fetchJSON<FinnhubProfileSummary>(url, 3600);
-            return { sym, profile } as { sym: string; profile: FinnhubProfileSummary | null };
-          } catch (e) {
-            console.error('Error fetching profile2 for', sym, e);
-            return { sym, profile: null } as { sym: string; profile: FinnhubProfileSummary | null };
-          }
-        })
-      );
+    const normalized = normalizeStockText(trimmed);
+    const canSearchRemote = hasFinnhubKey() && Boolean(getFinnhubToken());
 
-      results = profiles
-        .map(({ sym, profile }) => {
-          const symbol = sym.toUpperCase();
-          const name: string | undefined = profile?.name || profile?.ticker || undefined;
-          const exchange: string | undefined = profile?.exchange || undefined;
-          if (!name) return undefined;
-          const r: FinnhubSearchResultInternal = {
-            symbol,
-            description: name,
-            displaySymbol: symbol,
-            type: 'Common Stock',
-            __exchange: exchange,
-          };
-          return r;
-        })
-        .filter((x): x is FinnhubSearchResultInternal => Boolean(x));
-    } else {
-      const url = `${FINNHUB_BASE_URL}/search?q=${encodeURIComponent(trimmed)}&token=${token}`;
-      const data = await fetchJSON<FinnhubSearchResponse>(url, 1800);
-      results = Array.isArray(data?.result) ? data.result : [];
-    }
+    const [searchData, ipoData] = await Promise.all([
+      canSearchRemote ? searchSymbols(trimmed) : Promise.resolve(null),
+      canSearchRemote ? getIpoCalendar() : Promise.resolve(null),
+    ]);
 
-    const mapped: StockWithWatchlistStatus[] = results
-      .map((r) => {
-        const upper = (r.symbol || '').toUpperCase();
-        const name = r.description || upper;
-        const exchangeFromDisplay = (r.displaySymbol as string | undefined) || undefined;
-        const exchangeFromProfile = r.__exchange;
-        const exchange = exchangeFromDisplay || exchangeFromProfile || 'US';
-        const type = r.type || 'Stock';
-        const item: StockWithWatchlistStatus = {
-          symbol: upper,
-          name,
-          exchange,
-          type,
-          isInWatchlist: false,
-        };
-        return item;
+    const searchResults = (searchData?.result ?? [])
+      .map(mapSearchResult)
+      .filter((item): item is StockWithWatchlistStatus => item !== null);
+
+    const ipoResults = (ipoData?.ipoCalendar ?? [])
+      .filter(
+        (event) =>
+          normalized.includes('ipo') ||
+          normalizeStockText(event.name).includes(normalized) ||
+          normalizeStockText(event.symbol ?? '').includes(normalized)
+      )
+      .map(mapIpoEvent)
+      .filter((item): item is StockWithWatchlistStatus => item !== null);
+
+    const localResults: StockWithWatchlistStatus[] = Object.entries(
+      STOCK_METADATA
+    )
+      .filter(
+        ([symbol, meta]) =>
+          normalizeStockText(symbol).includes(normalized) ||
+          normalizeStockText(meta.name).includes(normalized)
+      )
+      .map(([symbol, meta]) => ({
+        symbol,
+        name: meta.name,
+        exchange: meta.exchange ?? '',
+        type: meta.type ?? 'Common Stock',
+        isInWatchlist: false,
+      }));
+
+    const seen = new Set<string>();
+    return [...searchResults, ...localResults, ...ipoResults]
+      .filter((item) => {
+        if (seen.has(item.symbol)) return false;
+        seen.add(item.symbol);
+        return true;
       })
-      .slice(0, 15);
-
-    return mapped;
-  } catch (err) {
-    console.error('Error in stock search:', err);
-    return [];
+      .slice(0, 24);
   }
-});
+);
 
 export const getStocksByCountry = cache(
   async (countryCode?: string): Promise<BrowseByCountryData> => {
@@ -216,25 +244,36 @@ export const getStocksByCountry = cache(
       ? new Set(await getWatchlistSymbolsByUser(user.id))
       : new Set<string>();
 
-    const profiles = await Promise.all(
-      selectedGroup.symbols.map(async (symbol) => ({
-        symbol,
-        profile: await getProfile(symbol),
-      }))
-    );
+    let liveStocks: BrowseStockInfo[] = [];
+    try {
+      liveStocks = await getBrowseStockInfo(selectedGroup.code);
+    } catch (err) {
+      console.error('Error loading live browse data:', err);
+    }
 
-    const stocks: BrowseStock[] = profiles.map(({ symbol, profile }) => ({
-      symbol,
-      name: profile?.name || symbol,
-      exchange: profile?.exchange || '',
+    const sourceStocks: BrowseStockInfo[] = liveStocks.length
+      ? liveStocks
+      : selectedGroup.symbols.map((symbol) => {
+          const meta = STOCK_METADATA[symbol];
+
+          return {
+            symbol,
+            name: meta?.name ?? symbol,
+            exchange: meta?.exchange,
+            industry: meta?.industry,
+          };
+        });
+
+    const stocks: BrowseStock[] = sourceStocks.map((stock) => ({
+      symbol: stock.symbol,
+      name: stock.name,
+      exchange: stock.exchange ?? '',
       type: 'Common Stock',
-      isInWatchlist: watchlistSymbols.has(symbol),
+      isInWatchlist: watchlistSymbols.has(stock.symbol),
       countryCode: selectedGroup.code,
       countryName: selectedGroup.label,
-      industry: profile?.finnhubIndustry,
-      marketCap: profile?.marketCapitalization
-        ? profile.marketCapitalization * 1_000_000
-        : undefined,
+      industry: stock.industry,
+      marketCap: stock.marketCap,
     }));
 
     return { countries, selectedCountry, stocks };

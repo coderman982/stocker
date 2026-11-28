@@ -4,7 +4,7 @@ import { ArrowUpRight, Star, TrendingUp } from "lucide-react";
 import SearchCommand from "@/components/SearchCommand";
 import WatchlistTable from "@/components/WatchlistTable";
 import { getWatchlistWithData } from "@/lib/actions/watchlist.actions";
-import { searchStocks } from "@/lib/actions/finnhub.actions";
+import { POPULAR_STOCK_SUGGESTIONS } from "@/lib/constants";
 import { getMarketIndices } from "@/lib/finnhub";
 import { getSessionUser } from "@/lib/session";
 import { cn, formatPercent, formatPrice } from "@/lib/utils";
@@ -19,11 +19,11 @@ export default async function WatchlistPage() {
 
   if (!user) redirect("/sign-in?reason=watchlist");
 
-  const [rows, indices, popularStocks] = await Promise.all([
+  const [rows, indices] = await Promise.all([
     getWatchlistWithData(),
     getMarketIndices(),
-    searchStocks(),
   ]);
+  const popularStocks = POPULAR_STOCK_SUGGESTIONS;
 
   return (
     <div className="space-y-6">

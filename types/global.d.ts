@@ -65,7 +65,7 @@ declare global {
     type SearchCommandProps = {
         renderAs?: 'button' | 'text';
         label?: string;
-        initialStocks: StockWithWatchlistStatus[];
+        initialStocks?: StockWithWatchlistStatus[];
     };
 
     type UserForNewsEmail = {
@@ -92,6 +92,10 @@ declare global {
         name: string;
         exchange: string;
         type: string;
+        description?: string;
+        ipoDate?: string;
+        ipoStatus?: string;
+        ipoPrice?: string;
     };
 
     type StockWithWatchlistStatus = Stock & {

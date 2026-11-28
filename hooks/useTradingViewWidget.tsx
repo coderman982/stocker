@@ -7,26 +7,31 @@ const useTradingViewWidget = (
   height = 600
 ) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const configKey = JSON.stringify(config);
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container || container.dataset.loaded === "true") return;
+    if (!container) return;
+
+    container.replaceChildren();
 
     const widget = document.createElement("div");
     widget.className = "tradingview-widget-container__widget";
     widget.style.width = "100%";
     widget.style.height = `${height}px`;
-    container.appendChild(widget);
 
     const script = document.createElement("script");
     script.type = "text/javascript";
     script.src = scriptUrl;
     script.async = true;
-    script.innerHTML = JSON.stringify(config);
+    script.innerHTML = configKey;
 
-    container.appendChild(script);
-    container.dataset.loaded = "true";
-  }, [scriptUrl, config, height]);
+    container.append(widget, script);
+
+    return () => {
+      container.replaceChildren();
+    };
+  }, [scriptUrl, configKey, height]);
 
   return containerRef;
 };
