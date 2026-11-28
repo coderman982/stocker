@@ -17,7 +17,7 @@ export const metadata = {
 export default async function WatchlistPage() {
   const user = await getSessionUser();
 
-  if (!user || user.isGuest) redirect("/sign-in?reason=watchlist");
+  if (!user) redirect("/sign-in?reason=watchlist");
 
   const [rows, indices, popularStocks] = await Promise.all([
     getWatchlistWithData(),
@@ -39,8 +39,9 @@ export default async function WatchlistPage() {
             </span>
           </div>
           <p className="hero-subtitle">
-            Every stock you follow, with live quotes and fundamentals in one
-            place.
+            {user.isGuest
+              ? "Your guest watchlist is saved in this browser. Sign in to keep it across devices."
+              : "Every stock you follow, with live quotes and fundamentals in one place."}
           </p>
         </div>
 

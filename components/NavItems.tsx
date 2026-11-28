@@ -8,16 +8,11 @@ import { cn } from "@/lib/utils";
 const NavItems = ({
   initialStocks,
   mobile = false,
-  isGuest = false,
 }: {
   initialStocks: StockWithWatchlistStatus[];
   mobile?: boolean;
-  isGuest?: boolean;
 }) => {
   const pathname = usePathname();
-  const items = isGuest
-    ? NAV_ITEMS.filter(({ href }) => href !== "/watchlist")
-    : NAV_ITEMS;
 
   const isActive = (path: string) => {
     if (path === "/") return pathname === "/";
@@ -33,7 +28,7 @@ const NavItems = ({
       )}
       data-stocks={initialStocks.length}
     >
-      {items.map(({ href, label }) => (
+      {NAV_ITEMS.map(({ href, label }) => (
         <li key={href} className={mobile ? "w-full" : undefined}>
           <Link
             href={href}

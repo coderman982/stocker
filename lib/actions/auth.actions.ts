@@ -4,6 +4,7 @@ import { getAuth } from "@/lib/better-auth/auth";
 import { inngest } from "@/lib/inngest/client";
 import { GUEST_COOKIE } from "@/lib/constants";
 import { cookies, headers } from "next/headers";
+import { randomUUID } from "node:crypto";
 
 const clearGuestCookie = async () => {
   const cookieStore = await cookies();
@@ -12,7 +13,7 @@ const clearGuestCookie = async () => {
 
 export const continueAsGuest = async () => {
   const cookieStore = await cookies();
-  cookieStore.set(GUEST_COOKIE, "1", {
+  cookieStore.set(GUEST_COOKIE, `guest_${randomUUID()}`, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -86,7 +87,7 @@ export const signInWithEmail = async ({ email, password }: SignInFormData) => {
 
 export const signOut = async () => {
   const cookieStore = await cookies();
-  const wasGuest = cookieStore.get(GUEST_COOKIE)?.value === "1";
+  const wasGuest = Boolean(cookieStore.get(GUEST_COOKIE)?.value);
   cookieStore.delete(GUEST_COOKIE);
 
   if (wasGuest) return { success: true };

@@ -8,7 +8,7 @@ import { getSessionUser } from '@/lib/session';
 
 export async function isSymbolInWatchlist(symbol: string): Promise<boolean> {
   const user = await getSessionUser();
-  if (!user || user.isGuest) return false;
+  if (!user) return false;
 
   try {
     await connectToDatabase();
@@ -25,7 +25,7 @@ export async function isSymbolInWatchlist(symbol: string): Promise<boolean> {
 
 export async function addToWatchlist(symbol: string, company: string) {
   const user = await getSessionUser();
-  if (!user || user.isGuest) return { success: false as const, error: 'Please sign in first.' };
+  if (!user) return { success: false as const, error: 'Please sign in first.' };
 
   try {
     await connectToDatabase();
@@ -49,7 +49,7 @@ export async function addToWatchlist(symbol: string, company: string) {
 
 export async function removeFromWatchlist(symbol: string) {
   const user = await getSessionUser();
-  if (!user || user.isGuest) return { success: false as const, error: 'Please sign in first.' };
+  if (!user) return { success: false as const, error: 'Please sign in first.' };
 
   try {
     await connectToDatabase();
@@ -69,7 +69,7 @@ export async function removeFromWatchlist(symbol: string) {
 
 export async function getWatchlistWithData(): Promise<WatchlistRow[]> {
   const user = await getSessionUser();
-  if (!user || user.isGuest) return [];
+  if (!user) return [];
 
   try {
     await connectToDatabase();

@@ -2,6 +2,7 @@ export const GUEST_COOKIE = 'stocker_guest';
 
 export const NAV_ITEMS = [
     { href: '/', label: 'Dashboard' },
+    { href: '/browse', label: 'Browse' },
     { href: '/watchlist', label: 'Watchlist' },
 ];
 
@@ -345,6 +346,64 @@ export const POPULAR_STOCK_SYMBOLS = [
     'GRAB',
     'SE',
 ];
+
+export const COUNTRY_STOCK_GROUPS = [
+    {
+        code: 'US',
+        label: 'United States',
+        symbols: ['AAPL', 'MSFT', 'NVDA', 'AMZN', 'GOOGL', 'META', 'TSLA', 'JPM', 'V', 'WMT', 'COST', 'LLY'],
+    },
+    {
+        code: 'CN',
+        label: 'China',
+        symbols: ['BABA', 'JD', 'PDD', 'NIO', 'XPEV', 'LI', 'BILI', 'TME', 'TCEHY'],
+    },
+    {
+        code: 'GB',
+        label: 'United Kingdom',
+        symbols: ['HSBC', 'BP', 'AZN', 'SHEL', 'UL', 'GSK'],
+    },
+    {
+        code: 'DE',
+        label: 'Germany',
+        symbols: ['SAP', 'SIEGY', 'DTEGY', 'MBGYY', 'VWAGY', 'BAYNY'],
+    },
+    {
+        code: 'JP',
+        label: 'Japan',
+        symbols: ['TM', 'SONY', 'HMC', 'NTDOY', 'SFTBY', 'MUFG'],
+    },
+    {
+        code: 'FR',
+        label: 'France',
+        symbols: ['LVMUY', 'TTE', 'SNY', 'EADSY', 'BNPPY'],
+    },
+    {
+        code: 'IN',
+        label: 'India',
+        symbols: ['INFY', 'WIT', 'HDB', 'IBN'],
+    },
+    {
+        code: 'CA',
+        label: 'Canada',
+        symbols: ['SHOP', 'RY', 'TD', 'ENB', 'BN', 'BNS'],
+    },
+    {
+        code: 'SG',
+        label: 'Singapore',
+        symbols: ['GRAB', 'SE'],
+    },
+    {
+        code: 'BR',
+        label: 'Brazil',
+        symbols: ['PBR', 'VALE', 'ITUB', 'ABEV', 'BBD'],
+    },
+    {
+        code: 'AU',
+        label: 'Australia',
+        symbols: ['BHP', 'RIO', 'WBC', 'QAN'],
+    },
+] as const;
 
 export const NO_MARKET_NEWS =
     '<p class="mobile-text" style="margin:0 0 20px 0;font-size:16px;line-height:1.6;color:#4b5563;">No market news available today. Please check back tomorrow.</p>';

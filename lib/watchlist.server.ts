@@ -1,6 +1,21 @@
 import { connectToDatabase } from "@/database/mongoose";
 import { Watchlist } from "@/database/models/watchlist.model";
 
+export async function getWatchlistSymbolsByUser(
+  userId: string
+): Promise<string[]> {
+  if (!userId) return [];
+
+  try {
+    await connectToDatabase();
+    const items = await Watchlist.find({ userId }, { symbol: 1 }).lean();
+    return items.map((item) => String(item.symbol).toUpperCase());
+  } catch (err) {
+    console.error("getWatchlistSymbolsByUser error:", err);
+    return [];
+  }
+}
+
 export async function getWatchlistSymbolsByEmail(
   email: string
 ): Promise<string[]> {

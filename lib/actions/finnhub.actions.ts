@@ -1,7 +1,10 @@
 'use server';
 
 import { getDateRange, validateArticle, formatArticle } from '@/lib/utils';
-import { POPULAR_STOCK_SYMBOLS } from '@/lib/constants';
+import { COUNTRY_STOCK_GROUPS, POPULAR_STOCK_SYMBOLS } from '@/lib/constants';
+import { getProfile } from '@/lib/finnhub';
+import { getSessionUser } from '@/lib/session';
+import { getWatchlistSymbolsByUser } from '@/lib/watchlist.server';
 import { cache } from 'react';
 
 const FINNHUB_BASE_URL =
@@ -186,4 +189,55 @@ export const searchStocks = cache(async (query?: string): Promise<StockWithWatch
     return [];
   }
 });
+
+export const getStocksByCountry = cache(
+  async (countryCode?: string): Promise<BrowseByCountryData> => {
+    const countries: CountryBrowseOption[] = COUNTRY_STOCK_GROUPS.map(
+      ({ code, label, symbols }) => ({
+        code,
+        label,
+        symbolCount: symbols.length,
+      })
+    );
+
+    const requested =
+      typeof countryCode === 'string' ? countryCode.trim().toUpperCase() : '';
+    const selectedGroup =
+      COUNTRY_STOCK_GROUPS.find((group) => group.code === requested) ??
+      COUNTRY_STOCK_GROUPS[0];
+    const selectedCountry: CountryBrowseOption = {
+      code: selectedGroup.code,
+      label: selectedGroup.label,
+      symbolCount: selectedGroup.symbols.length,
+    };
+
+    const user = await getSessionUser();
+    const watchlistSymbols = user
+      ? new Set(await getWatchlistSymbolsByUser(user.id))
+      : new Set<string>();
+
+    const profiles = await Promise.all(
+      selectedGroup.symbols.map(async (symbol) => ({
+        symbol,
+        profile: await getProfile(symbol),
+      }))
+    );
+
+    const stocks: BrowseStock[] = profiles.map(({ symbol, profile }) => ({
+      symbol,
+      name: profile?.name || symbol,
+      exchange: profile?.exchange || '',
+      type: 'Common Stock',
+      isInWatchlist: watchlistSymbols.has(symbol),
+      countryCode: selectedGroup.code,
+      countryName: selectedGroup.label,
+      industry: profile?.finnhubIndustry,
+      marketCap: profile?.marketCapitalization
+        ? profile.marketCapitalization * 1_000_000
+        : undefined,
+    }));
+
+    return { countries, selectedCountry, stocks };
+  }
+);
 

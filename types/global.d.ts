@@ -98,6 +98,31 @@ declare global {
         isInWatchlist: boolean;
     };
 
+    type BrowseStock = StockWithWatchlistStatus & {
+        countryCode: string;
+        countryName: string;
+        industry?: string;
+        marketCap?: number;
+    };
+
+    type CountryBrowseOption = {
+        code: string;
+        label: string;
+        symbolCount: number;
+    };
+
+    type BrowseByCountryData = {
+        countries: CountryBrowseOption[];
+        selectedCountry: CountryBrowseOption;
+        stocks: BrowseStock[];
+    };
+
+    type BrowsePageProps = {
+        searchParams: Promise<{
+            country?: string;
+        }>;
+    };
+
     type FinnhubSearchResult = {
         symbol: string;
         description: string;

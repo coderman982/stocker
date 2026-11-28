@@ -184,7 +184,14 @@ export default async function StockDetails({ params }: StockDetailsPageProps) {
               </div>
             </div>
 
-            {user?.isGuest ? (
+            {user ? (
+              <WatchlistButton
+                symbol={upper}
+                company={snapshot.name}
+                isInWatchlist={inWatchlist}
+                showTrashIcon
+              />
+            ) : (
               <Link
                 href="/sign-in?reason=watchlist"
                 className="watchlist-btn w-full sm:w-auto"
@@ -192,13 +199,6 @@ export default async function StockDetails({ params }: StockDetailsPageProps) {
                 <Star className="h-4 w-4" />
                 <span>Sign in to save</span>
               </Link>
-            ) : (
-              <WatchlistButton
-                symbol={upper}
-                company={snapshot.name}
-                isInWatchlist={inWatchlist}
-                showTrashIcon
-              />
             )}
           </div>
         </div>
