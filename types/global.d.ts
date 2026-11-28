@@ -84,6 +84,7 @@ declare global {
         id: string;
         name: string;
         email: string;
+        isGuest: boolean;
     };
 
     type Stock = {

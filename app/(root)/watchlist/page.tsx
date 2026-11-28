@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowUpRight, Star, TrendingUp } from "lucide-react";
 import SearchCommand from "@/components/SearchCommand";
 import WatchlistTable from "@/components/WatchlistTable";
 import { getWatchlistWithData } from "@/lib/actions/watchlist.actions";
 import { searchStocks } from "@/lib/actions/finnhub.actions";
 import { getMarketIndices } from "@/lib/finnhub";
+import { getSessionUser } from "@/lib/session";
 import { cn, formatPercent, formatPrice } from "@/lib/utils";
 
 export const metadata = {
@@ -13,6 +15,10 @@ export const metadata = {
 };
 
 export default async function WatchlistPage() {
+  const user = await getSessionUser();
+
+  if (!user || user.isGuest) redirect("/sign-in?reason=watchlist");
+
   const [rows, indices, popularStocks] = await Promise.all([
     getWatchlistWithData(),
     getMarketIndices(),

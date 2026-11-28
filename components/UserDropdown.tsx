@@ -54,10 +54,10 @@ const UserDropdown = ({
           </Avatar>
           <div className="hidden flex-col items-start md:flex">
             <span className="max-w-[120px] truncate text-sm font-medium text-gray-200">
-              {user.name}
+              {user.isGuest ? "Guest access" : user.name}
             </span>
             <span className="max-w-[120px] truncate text-[11px] text-gray-500">
-              {user.email}
+              {user.isGuest ? "Watchlist disabled" : user.email}
             </span>
           </div>
           <ChevronDown className="hidden h-3.5 w-3.5 text-gray-500 md:block" />
@@ -78,9 +78,11 @@ const UserDropdown = ({
             </Avatar>
             <div className="flex min-w-0 flex-col">
               <span className="truncate text-sm font-medium text-gray-100">
-                {user.name}
+                {user.isGuest ? "Guest access" : user.name}
               </span>
-              <span className="truncate text-xs text-gray-500">{user.email}</span>
+              <span className="truncate text-xs text-gray-500">
+                {user.isGuest ? "Browsing without an account" : user.email}
+              </span>
             </div>
           </div>
         </DropdownMenuLabel>
@@ -94,16 +96,18 @@ const UserDropdown = ({
           </Link>
         </DropdownMenuItem>
 
-        <DropdownMenuItem asChild className="cursor-pointer rounded-lg focus:bg-white/[0.06] focus:text-white">
-          <Link href="/watchlist" className="flex items-center gap-2.5 py-2">
-            <Star className="h-4 w-4 text-gray-500" />
-            Watchlist
-          </Link>
-        </DropdownMenuItem>
+        {!user.isGuest && (
+          <DropdownMenuItem asChild className="cursor-pointer rounded-lg focus:bg-white/[0.06] focus:text-white">
+            <Link href="/watchlist" className="flex items-center gap-2.5 py-2">
+              <Star className="h-4 w-4 text-gray-500" />
+              Watchlist
+            </Link>
+          </DropdownMenuItem>
+        )}
 
         <div className="my-1.5 h-px bg-white/[0.06] md:hidden" />
         <nav className="px-1 pb-1 md:hidden">
-          <NavItems initialStocks={initialStocks} mobile />
+          <NavItems initialStocks={initialStocks} mobile isGuest={user.isGuest} />
         </nav>
 
         <DropdownMenuSeparator className="bg-white/[0.06]" />
@@ -113,7 +117,7 @@ const UserDropdown = ({
           className="cursor-pointer rounded-lg py-2 font-medium text-red-400 focus:bg-red-500/10 focus:text-red-300"
         >
           <LogOut className="h-4 w-4" />
-          Sign out
+          {user.isGuest ? "Exit guest mode" : "Sign out"}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

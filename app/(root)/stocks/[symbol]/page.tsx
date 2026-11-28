@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownRight, ArrowLeft, ArrowUpRight, Globe } from "lucide-react";
+import { ArrowDownRight, ArrowLeft, ArrowUpRight, Globe, Star } from "lucide-react";
 import TradingViewWidget from "@/components/TradingViewWidget";
 import WatchlistButton from "@/components/WatchlistButton";
 import {
@@ -11,6 +11,7 @@ import {
 } from "@/lib/constants";
 import { getStockSnapshot } from "@/lib/finnhub";
 import { isSymbolInWatchlist } from "@/lib/actions/watchlist.actions";
+import { getSessionUser } from "@/lib/session";
 import {
   cn,
   formatCompactNumber,
@@ -22,9 +23,10 @@ export default async function StockDetails({ params }: StockDetailsPageProps) {
   const { symbol } = await params;
   const upper = symbol.toUpperCase();
 
-  const [snapshot, inWatchlist] = await Promise.all([
+  const [snapshot, inWatchlist, user] = await Promise.all([
     getStockSnapshot(upper),
     isSymbolInWatchlist(upper),
+    getSessionUser(),
   ]);
 
   const scriptUrl = "https://s3.tradingview.com/external-embedding/embed-widget-";
@@ -182,12 +184,22 @@ export default async function StockDetails({ params }: StockDetailsPageProps) {
               </div>
             </div>
 
-            <WatchlistButton
-              symbol={upper}
-              company={snapshot.name}
-              isInWatchlist={inWatchlist}
-              showTrashIcon
-            />
+            {user?.isGuest ? (
+              <Link
+                href="/sign-in?reason=watchlist"
+                className="watchlist-btn w-full sm:w-auto"
+              >
+                <Star className="h-4 w-4" />
+                <span>Sign in to save</span>
+              </Link>
+            ) : (
+              <WatchlistButton
+                symbol={upper}
+                company={snapshot.name}
+                isInWatchlist={inWatchlist}
+                showTrashIcon
+              />
+            )}
           </div>
         </div>
 

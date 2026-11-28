@@ -13,7 +13,7 @@ const Header = async ({ user }: { user: User }) => {
         <div className="flex items-center gap-8">
           <Logo />
           <nav className="hidden md:block">
-            <NavItems initialStocks={initialStocks} />
+            <NavItems initialStocks={initialStocks} isGuest={user.isGuest} />
           </nav>
         </div>
 

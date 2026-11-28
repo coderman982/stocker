@@ -11,10 +11,10 @@ import {
 } from '@/lib/constants';
 import { CountrySelectField } from '@/components/forms/CountrySelectField';
 import FooterLink from '@/components/forms/FooterLink';
-import { signUpWithEmail } from '@/lib/actions/auth.actions';
+import { continueAsGuest, signUpWithEmail } from '@/lib/actions/auth.actions';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Eye } from 'lucide-react';
 
 const SignUp = () => {
     const router = useRouter();
@@ -56,9 +56,20 @@ const SignUp = () => {
         }
     };
 
-    return (
-        <>
-            <div className="mb-8">
+  const handleGuest = async () => {
+    const result = await continueAsGuest();
+
+    if (result.success) {
+      router.push('/');
+      router.refresh();
+    } else {
+      toast.error('Unable to start guest mode');
+    }
+  };
+
+  return (
+    <>
+      <div className="mb-8">
                 <h1 className="form-title">Create your account</h1>
                 <p className="mt-2 text-sm text-gray-500">
                     Personalize Stocker around your goals and start tracking
@@ -155,6 +166,27 @@ const SignUp = () => {
                     linkText="Sign in"
                     href="/sign-in"
                 />
+
+                <div className="flex items-center gap-3 pt-1">
+                    <div className="h-px flex-1 bg-white/[0.06]" />
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gray-600">
+                        or
+                    </span>
+                    <div className="h-px flex-1 bg-white/[0.06]" />
+                </div>
+
+                <button
+                    type="button"
+                    onClick={handleGuest}
+                    className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.02] text-sm font-medium text-gray-300 transition-colors hover:border-white/[0.16] hover:bg-white/[0.05] hover:text-white"
+                >
+                    <Eye className="h-4 w-4" />
+                    Continue as guest
+                </button>
+
+                <p className="text-center text-[11px] text-gray-600">
+                    Browse markets freely. Sign in to save a watchlist.
+                </p>
             </form>
         </>
     );

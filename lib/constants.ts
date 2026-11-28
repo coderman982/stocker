@@ -1,3 +1,5 @@
+export const GUEST_COOKIE = 'stocker_guest';
+
 export const NAV_ITEMS = [
     { href: '/', label: 'Dashboard' },
     { href: '/watchlist', label: 'Watchlist' },

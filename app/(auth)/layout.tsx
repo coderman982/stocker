@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 const Layout = async ({ children }: { children: React.ReactNode }) => {
   const user = await getSessionUser();
 
-  if (user) redirect("/");
+  if (user && !user.isGuest) redirect("/");
 
   return (
     <main className="auth-layout">
