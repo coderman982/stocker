@@ -69,7 +69,7 @@ Get a free key at **https://finnhub.io/register** (free tier: 60 API calls/minut
 
 ### 1. Prerequisites
 
-- Node.js **20+**
+- Node.js **24.x** (matches Vercel runtime and `engines.node`)
 - npm
 - A MongoDB Atlas cluster (free tier works)
 - A Finnhub API key

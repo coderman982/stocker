@@ -12,7 +12,13 @@
     "test:db": "node scripts/test-db.mjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": "24.x"
+  },
+  "allowScripts": {
+    "@tailwindcss/oxide@4.1.12": true,
+    "protobufjs@7.5.4": true,
+    "sharp@0.34.3": true,
+    "unrs-resolver@1.11.1": true
   },
   "dependencies": {
     "@radix-ui/react-avatar": "^1.1.10",
