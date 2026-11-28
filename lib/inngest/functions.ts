@@ -1,4 +1,5 @@
 import {inngest} from "@/lib/inngest/client";
+import {processTriggeredAlerts} from "@/lib/alerts.server";
 import {NEWS_SUMMARY_EMAIL_PROMPT, PERSONALIZED_WELCOME_EMAIL_PROMPT} from "@/lib/inngest/prompts";
 import {sendNewsSummaryEmail, sendWelcomeEmail} from "@/lib/nodemailer";
 import {getAllUsersForNewsEmail} from "@/lib/users.server";
@@ -116,5 +117,14 @@ export const sendDailyNewsSummary = inngest.createFunction(
             })
 
         return { success: true, message: 'Daily news summary emails sent successfully' }
+    }
+)
+
+export const checkPriceAlerts = inngest.createFunction(
+    { id: 'check-price-alerts' },
+    { cron: '*/30 * * * *' },
+    async ({ step }) => {
+        const result = await step.run('check-alerts', processTriggeredAlerts);
+        return { success: true, ...result }
     }
 )

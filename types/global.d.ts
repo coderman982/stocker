@@ -262,6 +262,28 @@ declare global {
         threshold: number;
         changePercent?: number;
     };
+
+    type PriceAlertDirection = 'upper' | 'lower';
+
+    type PriceAlertView = {
+        id: string;
+        symbol: string;
+        company: string;
+        name: string;
+        direction: PriceAlertDirection;
+        threshold: number;
+        createdAt: string;
+        triggeredAt?: string | null;
+        active: boolean;
+    };
+
+    type PriceAlertInput = {
+        symbol: string;
+        company: string;
+        name: string;
+        direction: PriceAlertDirection;
+        threshold: number;
+    };
 }
 
 export {};

@@ -3,12 +3,15 @@ import {
   ArrowDownRight,
   ArrowLeft,
   ArrowUpRight,
+  Bell,
   Building2,
   CalendarDays,
   Globe,
   Star,
   Users,
 } from "lucide-react";
+import AlertForm from "@/components/alerts/AlertForm";
+import AnalysisPanel from "@/components/analysis/AnalysisPanel";
 import TradingViewWidget from "@/components/TradingViewWidget";
 import WatchlistButton from "@/components/WatchlistButton";
 import {
@@ -18,6 +21,7 @@ import {
   COMPANY_PROFILE_WIDGET_CONFIG,
   TECHNICAL_ANALYSIS_WIDGET_CONFIG,
 } from "@/lib/constants";
+import { analyzeSnapshot } from "@/lib/analysis";
 import { getStockSnapshot, resolveStockSymbol } from "@/lib/finnhub";
 import { isSymbolInWatchlist } from "@/lib/actions/watchlist.actions";
 import { getSessionUser } from "@/lib/session";
@@ -42,6 +46,7 @@ export default async function StockDetails({ params }: StockDetailsPageProps) {
     isSymbolInWatchlist(upper, user?.id),
   ]);
 
+  const analysis = analyzeSnapshot(snapshot);
   const displayName =
     snapshot.name !== upper ? snapshot.name : resolved.name || upper;
   const scriptUrl = "https://s3.tradingview.com/external-embedding/embed-widget-";
@@ -316,6 +321,36 @@ export default async function StockDetails({ params }: StockDetailsPageProps) {
             them.
           </p>
         )}
+      </section>
+
+      <AnalysisPanel symbol={upper} analysis={analysis} />
+
+      <section className="card p-5 md:p-6">
+        <div className="mb-5 flex items-center gap-2">
+          <Bell className="h-4 w-4 text-yellow-500" />
+          <h2 className="font-display text-base font-semibold text-gray-100">
+            Price alert for {upper}
+          </h2>
+        </div>
+        {user && !user.isGuest ? (
+          <AlertForm symbol={upper} company={displayName} />
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-gray-500">
+              Sign in to get an email when {upper} hits your target price.
+            </p>
+            <Link href="/sign-in?reason=alerts" className="watchlist-btn">
+              Sign in to create alerts
+            </Link>
+          </div>
+        )}
+        <Link
+          href="/alerts"
+          className="mt-3 inline-flex items-center gap-1 text-xs text-yellow-500 hover:text-yellow-400"
+        >
+          Manage all alerts
+          <ArrowUpRight className="h-3.5 w-3.5" />
+        </Link>
       </section>
 
       {!hasTicker ? (

@@ -198,6 +198,25 @@ Apple Stock Jumped After Great Earnings Report
 </div>
 </div>`
 
+export const STOCK_ANALYSIS_PROMPT = `You are a careful equity research assistant. Write a short, plain-English analysis of the stock described below for an investor using Stocker.
+
+Stock data:
+{{snapshot}}
+
+Rule-based signals already calculated:
+{{signals}}
+
+The rules-based score is {{score}}/100 with a recommendation of {{recommendation}}.
+
+Requirements:
+- Write 3 short paragraphs of at most 90 words total.
+- Paragraph 1: what the data says about the business and current price action.
+- Paragraph 2: the strongest opportunity and the biggest risk, using the supplied numbers.
+- Paragraph 3: a balanced conclusion that agrees with the rules-based recommendation, or explains briefly why you would be more cautious.
+- Use only the supplied data. Do not invent prices, news, earnings dates or targets.
+- Do not use markdown, headings, bullet points, code blocks or emojis.
+- End with one sentence: "This is educational analysis, not financial advice."`
+
 export const TRADINGVIEW_SYMBOL_MAPPING_PROMPT = `You are an expert in financial markets and trading platforms. Your task is to find the correct TradingView symbol that corresponds to a given Finnhub stock symbol.
 
 Stock information from Finnhub:

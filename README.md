@@ -16,6 +16,9 @@ Stocker is a full-stack Next.js app built around real market data. Track stocks,
 - **Persistent watchlist** — add or remove stocks from any stock page; watchlists are stored per user in MongoDB.
 - **Market news** — curated headlines and summaries on the dashboard.
 - **Polished auth** — email/password sign-in and sign-up with Better Auth.
+- **Buy/sell signals & analysis** — a rules-based score with explainable signals on every stock page, plus an optional Gemini-written research summary.
+- **Stock screener** — filter a curated universe by valuation, dividend yield, market cap, industry and signal strength.
+- **Price alerts** — set upper/lower price targets and receive email notifications when the market crosses them.
 - **AI workflows (optional)** — personalized welcome emails and daily news digests via Inngest + Gemini.
 - **Deploy-ready** — configured for GitHub → Vercel with a documented environment variable checklist.
 
@@ -46,9 +49,10 @@ Stocker is a full-stack Next.js app built around real market data. Track stocks,
 | **MongoDB Atlas** | ✅ Yes | User accounts, sessions, watchlists | `MONGODB_URI` |
 | **Better Auth secret** | ✅ Yes | Session signing / auth security | `BETTER_AUTH_SECRET` |
 | **TradingView embeds** | No key needed | Charts, heatmap, ticker tape, market widgets | — |
-| **Google Gemini** | Optional | AI welcome email + daily news digest | `GEMINI_API_KEY` |
-| **Inngest** | Optional | Background jobs, cron digests | `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY` |
-| **Gmail SMTP** | Optional | Welcome and digest emails | `NODEMAILER_EMAIL`, `NODEMAILER_PASSWORD` |
+| **Google Gemini** | Optional | AI welcome email, news digest and stock analysis | `GEMINI_API_KEY` |
+| **Inngest** | Optional | Background jobs, cron digests, price alert checks | `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY` |
+| **Gmail SMTP** | Optional | Welcome, digest and price alert emails | `NODEMAILER_EMAIL`, `NODEMAILER_PASSWORD` |
+| **Cron secret** | Optional | Protects the Vercel price-alert endpoint | `CRON_SECRET` |
 
 ### Finnhub endpoints used by Stocker
 
@@ -154,6 +158,7 @@ npx inngest-cli@latest dev
 | `NODEMAILER_PASSWORD` | Optional | Gmail **App Password** (not your normal password). |
 | `INNGEST_EVENT_KEY` | Optional | Inngest event key (production). |
 | `INNGEST_SIGNING_KEY` | Optional | Inngest signing key (production). |
+| `CRON_SECRET` | Optional | Bearer token required by `/api/alerts/check` in production. |
 
 ---
 
@@ -239,22 +244,31 @@ app/
   (auth)/             Sign-in / sign-up pages + auth shell
   (root)/             Protected app shell
     page.tsx          Dashboard
-    stocks/[symbol]/  Stock detail page
+    browse/           Stocks by country
+    screen/           Stock screener
+    stocks/[symbol]/  Stock detail page with analysis + alerts
     watchlist/        Saved watchlist
+    alerts/           Price alert manager
   api/inngest/        Inngest handler
+  api/alerts/check/   Cron endpoint for price alerts
 components/
+  alerts/             Alert form and list
+  analysis/           Signal badge and analysis panel
   dashboard/          Index cards, market news
   forms/              Auth form fields
   ui/                 shadcn/ui primitives
 lib/
-  actions/            Server actions (auth, Finnhub, watchlist)
+  actions/            Server actions (auth, Finnhub, watchlist, analysis, alerts)
   better-auth/        Better Auth config
+  alerts.server.ts    Server-only alert lookup and trigger checks
+  analysis.ts         Rules-based buy/sell signal engine
   finnhub.ts          Finnhub data layer
+  screener.ts         Screener universe and filters
   inngest/            Background functions + prompts
   nodemailer/         Email transport + templates
   users.server.ts     Server-only user lookup for Inngest
   watchlist.server.ts Server-only watchlist lookup for Inngest
-database/             Mongoose connection + models
+database/             Mongoose connection + models (watchlist, alerts)
 middleware.ts         Root route protection
 ```
 
@@ -264,8 +278,10 @@ middleware.ts         Root route protection
 
 - **Free Finnhub tier** is rate-limited (60 calls/min). Stocker caches responses (60s quotes, 1h profiles/metrics, 5min news) to stay well within limits.
 - **TradingView widgets** are loaded from TradingView's CDN and require no API key.
-- **Watchlist persistence** requires MongoDB; without it, adding stocks returns an error toast.
-- This project is for educational purposes and is **not financial advice**.
+- **Watchlist and alerts persistence** requires MongoDB; guest users can browse but cannot save alerts.
+- **Price alerts** are checked by an Inngest cron every 30 minutes when Inngest is configured, and once daily by Vercel Cron via `/api/alerts/check`. Set `CRON_SECRET` in production to protect that endpoint.
+- **AI analysis** needs `GEMINI_API_KEY`; without it the explainable rules-based summary is shown instead.
+- **Signals and screener results** are educational estimates from public data and are **not financial advice**.
 
 ---
 

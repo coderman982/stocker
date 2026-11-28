@@ -3,7 +3,9 @@ export const GUEST_COOKIE = 'stocker_guest';
 export const NAV_ITEMS = [
     { href: '/', label: 'Dashboard' },
     { href: '/browse', label: 'Browse' },
+    { href: '/screen', label: 'Screener' },
     { href: '/watchlist', label: 'Watchlist' },
+    { href: '/alerts', label: 'Alerts' },
 ];
 
 export const TICKER_TAPE_WIDGET_CONFIG = {
@@ -462,6 +464,11 @@ export const POPULAR_STOCK_SUGGESTIONS: StockWithWatchlistStatus[] =
         type: STOCK_METADATA[symbol]?.type ?? 'Common Stock',
         isInWatchlist: false,
     }));
+
+export const SCREENER_UNIVERSE = [
+    'AAPL', 'MSFT', 'NVDA', 'GOOGL', 'AMZN', 'META', 'TSLA', 'JPM', 'V', 'WMT',
+    'COST', 'LLY', 'AMD', 'CRM', 'ADBE', 'PYPL', 'UBER', 'SNOW',
+] as const;
 
 export const COUNTRY_STOCK_GROUPS = [
     {
